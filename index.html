@@ -1,436 +1,60 @@
-<!DOCTYPE html>
-<meta charset="utf-8">
-<head>
-  <link rel="stylesheet" href="mystyle.css">
-  <!-- import d3 library -->
-  <script src="https://d3js.org/d3.v4.js"></script>
-  <!-- import d3-annotation library -->
-  <script src="https://rawgit.com/susielu/d3-annotation/master/d3-annotation.min.js"></script>
-</head>
-<title>Reported Abortions by Age Group</title>
-<h1>Reported Abortions by Age Group</h1>
-<body>
-    <div id="chart"></div>
-</body>
-
-<script>
-d3.csv("https://raw.githubusercontent.com/jhinukb/jhinukb.github.io/master/narrative_viz_data.csv", function(data) {
-
-  var sumstat = d3.nest() // nest function allows to group the calculation per level of a factor
-    .key(function(d) { return d.age_group;})
-    .entries(data);
-
-    var width = 700;
-    var height = 450;
-    var margin = {top: 30, right: 20, bottom: 200, left: 100};
-    var duration = 250;
-
-    var lineOpacity = "0.7";
-    var lineOpacityHover = "1";
-    var otherLinesOpacityHover = "0.1";
-    var lineStroke = "2.5px";
-    var lineStrokeHover = "3px";
-
-    var circleOpacity = '0.85';
-    var circleOpacityOnLineHover = "0.25"
-    var circleRadius = 6;
-    var circleRadiusHover = 10;
-
-    /* Format Data */
-    var parseDate = d3.timeParse("%Y");
-    sumstat.forEach(function(d) {
-      d.values.forEach(function(d) {
-        d.year = parseDate(d.year);
-        d.number_of_abortions = +d.number_of_abortions;
-        d.pct_dist_age_group = +d.pct_dist_age_group;
-      });
-    });
-
-    /* Scale */
-    //x axis
-    var xScale = d3.scaleTime()
-    .domain(d3.extent(data, function(d) { return d.year; }))
-    .range([ 0, width-margin.top ]);
-
-    //y axis
-    var yScale = d3.scaleLinear()
-    .domain([0, d3.max(data, function(d) { return +d.number_of_abortions; })])
-    .range([ height-margin.top, 0 ]);
-
-    var res = sumstat.map(function(d){ return d.key }) // list of group names
-    var color = d3.scaleOrdinal(d3.schemeCategory10);
-
-    /* Add SVG */
-    var svg = d3.select("#chart").append("svg")
-      .attr("width", (width+margin.top*20) + 200+"px")
-      .attr("height", (height+margin.bottom)+"px")
-      .append('g')
-      .attr("transform",
-            "translate(" + margin.top*4 + "," + margin.top*2 + ")");
-
-    var svg1 = svg.append("svg")
-      .attr("width", (width+margin.top*20) + 400+"px")
-      .attr("height", (height+margin.bottom)+"px")
-      .attr("id", "second-chart")
-      .append('g')
-      .attr("transform",
-            "translate(" + margin.top*27.5 + "," + 0 + ")");
-
-    /* Add line into SVG */
-    var line = d3.line()
-      .x(d => xScale(d.year))
-      .y(d => yScale(d.number_of_abortions));
-
-    let lines = svg.append('g')
-      .attr('class', 'lines');
-
-    //x scale
-    const x = d3.scaleTime()
-    .domain([0, 2019])
-    .range([ 0, width-margin.top ]);
-
-    //y scale
-    const y = d3.scaleLinear()
-    .domain([0, d3.max(data, function(d) { return +d.number_of_abortions; })])
-    .range([ height -margin.top, 0 ]);
-
-    //annotations
-    const type = d3.annotationLabel;
-    const annotations = [
-      {
-        note: {
-          // label: "Test annotation text",
-          wrap: 200,
-          bgPadding: 10,
-          title: "Ages 20-24 obtained 34% of all abortions",
-        },
-        x: xScale(parseDate(2015)),
-        y: yScale(173615),
-        className: "show-bg",
-        dy: -30,
-        dx: 100
-      },
-      {
-        note: {
-          bgPadding: 10,
-          title: "Ages 25–29 obtained 27% of all abortions",
-        },
-        x: xScale(parseDate(2018)),
-        y: yScale(179620),
-        className: "show-bg",
-        dy: 50,
-        dx: -100
-      },
-      {
-        note: {
-          wrap: 200,
-          bgPadding: 10,
-          title: "Adolescents <15 accounted for 0.2% of reported abortions (abortion rate of 0.4%)",
-        },
-        x: xScale(parseDate(2013)),
-        y: yScale(2013),
-        className: "show-bg",
-        dy: 50,
-        dx: -30
-      },
-      {
-        note: {
-          wrap: 200,
-          bgPadding: 10,
-          title: "In 2014, 60% of U.S. abortion patients were in 20s while 25% was in 30s",
-        },
-        x: xScale(parseDate(2014)),
-        y: yScale(88593),
-        className: "show-bg",
-        dy: -25,
-        dx: 60
-      }
-    ];
-
-    const makeAnnotations = d3.annotation()
-        .editMode(false) //edit annotation
-        .notePadding(15)
-        .type(type)
-        .annotations(annotations)
-
-    //add annotations
-    d3.select("svg")
-    .append("g")
-    .attr("class", "annotation-group")
-    .attr("transform",
-          "translate(" + margin.top*4 + "," + margin.top*2 + ")")
-    .call(makeAnnotations)
-
-    //color array for legend
-    const color_arr = [];
-
-    //create chart
-    svg.selectAll(".line")
-      .data(sumstat).enter()
-      .append('g')
-      .attr('class', 'line-group')
-      .on("mouseover", function(d, i) {
-          svg.append("text")
-            .attr("class", "title-text")
-            .style("fill", color(i))
-            .style("font-size", "20")
-            .text(d.key)
-            .attr("text-anchor", "middle")
-            .attr("x", (width-margin.top)/2)
-            .attr("y", 5);
-        })
-      .on("mouseout", function(d) {
-          svg.select(".title-text").remove();
-        })
-
-      //append line path
-      .append('path')
-      .attr('class', 'line')
-      //adds each line
-      .attr('d', d => line(d.values))
-      .style('stroke', function(d, i) {
-        color_arr[i] = color(i);
-        return color_arr[i];
-      })
-      .style('opacity', lineOpacity)
-      .on("mouseover", function(d) {
-          d3.selectAll('.line')
-    					.style('opacity', otherLinesOpacityHover);
-          d3.selectAll('.circle')
-    					.style('opacity', circleOpacityOnLineHover);
-          d3.select(this)
-            .style('opacity', lineOpacityHover)
-            .style("stroke-width", lineStrokeHover)
-            .style("cursor", "pointer");
-        })
-      .on("mouseout", function(d) {
-          d3.selectAll(".line")
-    					.style('opacity', lineOpacity);
-          d3.selectAll('.circle')
-    					.style('opacity', circleOpacity);
-          d3.select(this)
-            .style("stroke-width", lineStroke)
-            .style("cursor", "none");
-        })
-
-
-        //onclick functions when you click on and off a line
-        .on("click", function(d, i) {
-          var current_color = d3.select(this).style('stroke');
-          //clear contents of svg/chart before adding new one
-          svg1.selectAll("*").remove()
-          var barPadding = 10;
-          var barWidth = (width-margin.top-200 / sumstat.length);
-          let xScale1 = d3.scaleTime()
-              .domain(d3.extent(data, function(d) { return d.year; }))
-              .range([ 0, width-margin.top-200 ]);
-
-          var width1 = width-margin.top-200;
-          var height1 = height-margin.top-100;
-
-          var yScale1 = d3.scaleLinear()
-                .domain([0, d3.max(data, function(d) { return +d.pct_dist_age_group; })])
-                .range([ height-margin.top-100, 0 ]);
-
-          //create bar chart
-          var current = d3.select(this);
-          var h = height-margin.top-100;
-          var age_group = `${d.key}`;
-          var values = d.values;
-          svg1.selectAll("rect")
-              .data(sumstat)
-              .enter()
-              .append("rect")
-              .attr("width", 55+"px")
-              .attr("height", function(d, i) {
-                return h - yScale1(values[i].pct_dist_age_group);
-              })
-              .attr("x", function(d, i) {
-                  // return i* width/sumstat.length;
-                  return i * (width-200)/sumstat.length;
-              })
-              .attr("y",
-                function(d, i) {
-                    return yScale1(values[i].pct_dist_age_group);
-                  }
-              )
-              .attr("fill", current_color)
-              .append("text")
-
-
-            //create axes on click
-            var xAxis1 = d3.axisBottom(xScale1).ticks(5);
-            var yAxis1 = d3.axisLeft(yScale1).ticks(5);
-
-            svg1.append("g")
-              .attr("class", "x axis1")
-              .attr("transform", "translate(0," + (height-margin.top-100)+ ")")
-              .call(xAxis1)
-              .append("text")
-              //position of x axis label
-              .attr("x",  (width+margin.top*2) / 2 - 120)
-              .attr("y",40)
-              .attr("font-size", "15")
-              .attr("fill", "#000")
-              .text("Year");
-
-            svg1.append("g")
-              .attr("class", "y axis1")
-              .call(yAxis1)
-              .append('text')
-              .attr("transform", "rotate(-90)")
-              //position of y axis label
-              .attr("y", -40)
-              .attr("x", -70)
-              .attr("font-size", "15")
-              .attr("fill", "#000")
-              .text("% Distribution for Ages " + age_group);
-
-            //add title to bar chart
-            svg.append("text")
-              .attr("x", 1060)
-              .attr("y", -20)
-              .attr("text-anchor", "middle")
-              .style("font-size", "16px")
-              .style("font-weight", "bold")
-              .style("text-decoration", "underline")
-              .text("% Distribution vs Year");
-
-            //add border to bar chart
-            var borderPath = svg.append("rect")
-              .attr("x", 800-(margin.top * 2))
-              .attr("y", -50)
-              .attr("height", height1 + 280)
-              .attr("width", width1 + 140)
-              .style("stroke", "black")
-              .style("fill", "none")
-              .style("stroke-width", 2);
-
-            //make annotations for the bar chart
-            var label_value = "";
-            if (age_group == "Under 15") {
-              label_value = "Government estimates indicate that teen abortion rates increased during the 1970s, stabilized during the 1980s at around 43 per 1,000 females ages 15 to 19, then decreased steadily to about 11 per 1,000 by 2013. Similar declines are evident for all age groups.";
-            } else if (age_group == "20-24") {
-              label_value = "Women in their 20s accounted for the majority of abortions in 2019 and had the highest abortion rates (CDC)."
-            } else if (age_group == "25-29") {
-              label_value = "For this age group, abortions have risen 20% in the past 10 years.  This could be due to financial constraints or lack of access to contraceptives."
-            } else if (age_group == "30-34") {
-              label_value = "Many women in 30s gave their reasons on getting an abortion which encompassed a sense of not being ready for motherhood and the desire not to disrupt education, work, or life plans."
-            } else if (age_group == "35-39") {
-              label_value = "This age group faced age related risk of fetal loss, ectopic pregnancy, and stillbirth, and age related risk of spontaneous abortion stratified according to parity and previous spontaneous abortions."
-            } else if (age_group == "40 or older") {
-              label_value = "Not all teen births are first births. In 2020, roughly 15 percent of live births to 15 to 19-year-olds were at least the second child born to the mother."
-            } else { //15-19
-              label_value = "The majority of women having an abortion already have at least one child and over the years we have seen a shift towards smaller families, which also goes hand in hand with the later age at which women start their families in the first place."
-            }
-
-            const annotations = [
-              {
-                note: {
-                  wrap: 450,
-                  bgPadding: 10,
-                  label: label_value,
-                  title: "Age Group " + age_group + " Facts"
-                },
-                x: 0,
-                y: 320,
-                dy: 100,
-                dx: 50
-              }
-            ]
-
-            // Add annotation to the chart
-            const makeAnnotations = d3.annotation()
-              .annotations(annotations)
-              svg1.append("g")
-              .call(makeAnnotations)
-          });
-
-    /* Add circles in the line */
-    lines.selectAll("circle-group")
-      .data(sumstat).enter()
-      .append("g")
-      .style("fill", (d, i) => color(i))
-      .selectAll("circle")
-      .data(d => d.values).enter()
-      .append("g")
-      .attr("class", "circle")
-      .on("mouseover", function(d) {
-          d3.select(this)
-            .style("cursor", "pointer")
-            .append("text")
-            .attr("class", "text")
-            .text(`${d.number_of_abortions}`)
-            .attr("x", d => xScale(d.year) +5 )
-            .attr("y", d => yScale(d.number_of_abortions - 10));
-        })
-      .on("mouseout", function(d) {
-          d3.select(this)
-            .style("cursor", "none")
-            .transition()
-            .duration(duration)
-            .selectAll(".text").remove();
-        })
-      .append("circle")
-      .attr("cx", d => xScale(d.year))
-      .attr("cy", d => yScale(d.number_of_abortions))
-      .attr("r", circleRadius)
-      .style('opacity', circleOpacity)
-      .on("mouseover", function(d) {
-            d3.select(this)
-              .transition()
-              .duration(duration)
-              .attr("r", circleRadiusHover);
-          })
-        .on("mouseout", function(d) {
-            d3.select(this)
-              .transition()
-              .duration(duration)
-              .attr("r", circleRadius);
-          });
-
-    //add color legend for age group
-    for (let i = 0; i < color_arr.length; i++) {
-      svg.append("circle")
-        .attr("cx",500)
-        .attr("cy",500 + (i * 20))
-        .attr("r", 6)
-        .style("fill", color_arr[i])
-      svg.append("text")
-        .attr("x",520)
-        .attr("y", 500 + (i * 20))
-        .text(sumstat[i].key)
-        .style("font-size", "15px")
-        .attr("alignment-baseline","middle")
-
-    }
-
-    /* Add Axis into SVG */
-    var xAxis = d3.axisBottom(xScale).ticks(5);
-    var yAxis = d3.axisLeft(yScale).ticks(5);
-
-    svg.append("g")
-      .attr("class", "x axis")
-      .attr("transform", "translate(0," + (height-margin.top) + ")")
-      .call(xAxis)
-      .append("text")
-      .attr("x",  (width+margin.top*2) / 2 - 30)
-      .attr("y",50)
-      .attr("font-size", "15")
-      .attr("fill", "#000")
-      .text("Year");
-
-    svg.append("g")
-      .attr("class", "y axis")
-      .call(yAxis)
-      .append('text')
-      .attr("transform", "rotate(-90)")
-      .attr("y", -60)
-      .attr("x", -140)
-      .attr("font-size", "15")
-      .attr("fill", "#000")
-      .text("Total Abortions");
-
-})
-</script>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jhinuk Barman</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600&family=Karla:wght@400;700&display=swap"><style>
+:root{color-scheme:light;--bg:#FBF9F4;--ink:#173B47;--sand:#EBDFC6;--sea:#A8CFC8;--card:#FBF9F4}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0F2C33;--ink:#EAF4F1;--sand:#163B43;--sea:#2E5F66;--card:#0F2C33}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Karla,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,h3,.name{font-family:Quicksand,sans-serif;font-weight:600;line-height:1.2}
+a{color:inherit}a:focus-visible{outline:3px solid #B5563F;outline-offset:3px}
+.wrap{width:100%;max-width:1040px;margin:auto;padding:0 24px}
+nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:24px;padding-bottom:24px}
+nav div{display:flex;gap:28px}nav a{text-decoration:none}.name{font-size:22px}nav [aria-current]{border-bottom:3px solid #B5563F}
+.hero{padding-top:32px;padding-bottom:24px}.hero h1{font-size:clamp(30px,5vw,46px);margin:0;max-width:16em}.hero p{max-width:36em;font-size:19px}
+.wave{height:30px;background:var(--sea);border-radius:50% 50% 0 0}
+.band{background:var(--sand);padding:36px 0 56px}main{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+.stack{display:flex;flex-direction:column;gap:18px;max-width:700px}.stack h2{margin:12px 0 -12px;font-size:22px}
+.card{display:flex;flex-direction:column;gap:8px;background:var(--card);border-radius:24px;padding:24px;text-decoration:none}
+.card h3,.card p{margin:0}a.card b{text-decoration:underline;margin-top:auto}a.card:hover{outline:2px solid var(--sea)}
+footer{padding:24px 0}.links{display:flex;gap:24px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}.pills span{background:var(--sea);border-radius:99px;padding:3px 12px;font-size:13px}
+a.card b.btn{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:auto;padding:10px 20px;border-radius:99px;background:var(--ink);color:var(--bg);text-decoration:none;font-size:15px}
+.btn svg{transition:transform .2s}a.card:hover .btn svg{transform:translateX(4px)}
+@media(prefers-reduced-motion:reduce){.btn svg{transition:none}}
+.xp{width:100%}.job{position:relative;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px 32px;padding:0 0 32px 30px}
+.job::before{content:"";position:absolute;left:5px;top:6px;bottom:-6px;border-left:4px dotted #B5563F}.job:last-child::before{display:none}
+.job::after{content:"";position:absolute;left:0;top:4px;width:14px;height:14px;border-radius:50%;background:#B5563F}
+.job h3,.job p{margin:0}.job h3{font-size:20px}.job strong,.job small{display:block}.job strong{margin-top:6px;line-height:1.35}
+#v-about .stack{max-width:880px}
+@media(max-width:640px){.job{grid-template-columns:1fr}}
+.press{display:block;background:var(--bg);border-radius:24px;padding:28px;text-decoration:none}.press h2{margin:6px 0 12px;font-size:24px}
+.press blockquote{margin:0 0 12px;padding-left:16px;border-left:4px solid #B5563F;font-size:20px}.press p{margin:0 0 12px}.press b{text-decoration:underline}
+.card.feature{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;gap:28px;align-items:center}.feature img{width:320px;max-width:100%;border-radius:16px}.feature div{flex:1;min-width:240px;display:flex;flex-direction:column;gap:12px}.feature h2{margin:0;font-size:28px}.feature p{font-size:19px}
+.icon{color:#B5563F;flex:none}
+.wave{border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='30'%3E%3Cpath d='M0 15Q40 0 80 15T160 15V30H0Z' fill='%23A8CFC8'/%3E%3C/svg%3E");animation:tide 8s linear infinite}@keyframes tide{to{background-position:160px 0}}
+a.card{transition:transform .2s,box-shadow .2s}a.card:hover{transform:translateY(-6px);box-shadow:0 12px 24px #0003}a.card:hover .pills span{background:#B5563F;color:#fff}
+@media(prefers-reduced-motion:reduce){.wave{animation:none}a.card{transition:none}}
+.js .job{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}.js .job.seen{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.js .job{opacity:1;transform:none;transition:none}}
+nav.wrap{padding-top:28px;padding-bottom:28px}footer.wrap{padding-top:24px;padding-bottom:24px}
+nav .name[aria-current]{border-bottom:0}
+#first-project{scroll-margin-top:24px}
+.menu{display:none;background:none;border:0;color:inherit;cursor:pointer;width:44px;height:44px;margin:-6px -9px -6px 0;padding:9px}.menu:focus-visible{outline:3px solid #B5563F}
+@media(max-width:600px){.menu{display:block}nav.wrap{align-items:center}nav.wrap>#links{display:none;width:100%;flex-direction:column;align-items:flex-start;gap:14px}nav.wrap.open>#links{display:flex}}
+.edu{margin-top:12px}.edu div{display:grid;grid-template-columns:1fr auto;gap:2px 24px;padding:14px 0;border-top:2px solid var(--sea)}
+.edu h3{margin:0;font-size:19px}.edu span{grid-column:1}.edu small{grid-column:2;grid-row:1;align-self:center;font-size:15px}
+@media(max-width:600px){.edu div{grid-template-columns:1fr}.edu small{grid-column:1;grid-row:auto}}
+.yrs{display:flex;gap:8px}.yrs i{font-style:normal;border:1px solid var(--sea);border-radius:99px;padding:1px 10px;white-space:nowrap}
+.kit{margin-top:12px}.kit>div{display:grid;grid-template-columns:200px 1fr;gap:4px 16px;align-items:center;padding:10px 0;border-top:2px solid var(--sea)}
+.kit .pills{margin:0}.kit .pills span{background:var(--bg);font-size:15px}
+@media(max-width:600px){.kit>div{grid-template-columns:1fr}}
+.about-hero{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:32px;align-items:center}.bridge{width:100%;height:auto}
+@media(max-width:700px){.about-hero{grid-template-columns:1fr}.bridge{max-width:340px;margin:auto}}
+</style></head><body><nav class="wrap"><a class="name" href="#home">Jhinuk Barman</a><button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="links"><a href="#home">Home</a><a href="#about">About</a><a href="#projects">Projects</a><a href="resume.pdf" target="_blank" rel="noopener">Resume</a></div></nav><main><section id="v-home" data-title="Home" hidden><div class="wrap hero"><h1>I turn complex health data into clear decisions.</h1><p>Data science with a clinical research backbone: Python, SQL and predictive models.</p></div><div class="wave"></div><div class="band"><div class="wrap"><div class="grid"><a class="card feature" href="https://cdss.berkeley.edu/dsus/news/uc-berkeley-alum-advances-cancer-research-through-data-science" target="_blank" rel="noopener"><img src="https://cdss.berkeley.edu/sites/default/files/styles/max_2600x2600/public/2025-03/Jhinuk%20Barman%20edited.png?itok=EOAwxWVj" alt="Jhinuk Barman" onerror="this.remove()"><div><small>Featured by UC Berkeley, March 2025</small><h2>Advancing cancer research through data science</h2><p>“I use data to ensure we’re enrolling the right number and type of patients”</p><b class="btn">Read the feature</b></div></a><a class="card" id="first-project" href="https://github.com/jhinukb/Clinical-Triage-Assistant-AI-Agent-" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21C4 15 2 11 3 7.5 4.5 3 10 3 12 7c2-4 7.500-4 9 .5 1 3.500-1 7.500-9 13.500Z"/><path d="M5 12h4l1.500-3 3 6 1.500-3h4"/></svg><h3>Clinical Triage Assistant</h3><p>An AI agent that sorts symptoms by urgency.</p><small class="pills"><span>Python</span><span>Gradio</span><span>Claude</span></small><b class="btn">Explore on GitHub<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b></a><a class="card" href="https://github.com/jhinukb/DLH_Final_Project" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6l3 5M7 12h3M7 18l3-5M14 11l3-3M14 13l3 3"/><circle cx="5" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="19" cy="17" r="2"/></svg><h3>ICD-9 Code Prediction</h3><p>Neural networks that predict medical codes.</p><small class="pills"><span>LSTM</span><span>CNN</span><span>graph neural networks</span></small><b class="btn">Explore on GitHub<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b></a><a class="card" href="https://jbarman.shinyapps.io/Project4/" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M3 10L2.500 6 20 3l.5 4zM7 5.200l3 3.100M13 4.200l3 3.100"/></svg><h3>Movie Recommender</h3><p>Suggestions based on ratings and genre taste.</p><small class="pills"><span>R</span><span>collaborative filtering</span></small><b class="btn">View project<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b></a></div></div></div></section><section id="v-about" data-title="About" hidden><div class="wrap hero about-hero"><div><h1>About me</h1><p>I’m a data analytics engineer based in the San Francisco Bay Area with nearly seven years of experience, including about five at UC Davis Comprehensive Cancer Center. I work with patient, health and clinical trial data to help physicians and research teams improve outcomes, such as patient accrual.</p><p>My work runs end to end, from cleaning messy data to building pipelines and dashboards. What I enjoy most is taking complicated, imperfect data and using it to answer real business questions that guide decisions in healthcare.</p><p>I can do the back-end data and analytics development, and I can also work directly with clients and stakeholders who aren’t technical. That gives me a well-rounded view of both the data and the people who rely on it.</p></div><svg class="bridge" viewBox="0 0 360 170" fill="none" stroke-linecap="round" role="img" aria-label="Illustration of the Golden Gate Bridge"><g stroke="#B5563F" stroke-width="3"><path d="M82 150V34M98 150V34M82 42H98M82 64H98M82 88H98" stroke-width="5"/><path d="M262 150V34M278 150V34M262 42H278M262 64H278M262 88H278" stroke-width="5"/><path d="M4 110Q50 96 90 36Q180 180 270 36Q310 96 356 110"/><path d="M4 114H356" stroke-width="6"/><g stroke-width="1.5"><path d="M18 104V112"/><path d="M34 96V112"/><path d="M50 84V112"/><path d="M66 70V112"/><path d="M114 73V112"/><path d="M130 87V112"/><path d="M146 98V112"/><path d="M162 105V112"/><path d="M180 108V112"/><path d="M198 105V112"/><path d="M214 98V112"/><path d="M230 87V112"/><path d="M246 73V112"/><path d="M294 70V112"/><path d="M310 84V112"/><path d="M326 96V112"/><path d="M342 104V112"/></g></g><g fill="var(--card)" stroke="var(--sea)" stroke-width="2"><path d="M20 58q3-13 17-11 8-14 22-5 15-1 14 16z"/><path d="M286 50q3-11 14-9 8-13 21-4 14-1 13 13z"/></g><path d="M6 148q22-12 44 0t44 0 44 0 44 0 44 0 44 0 44 0 44 0M40 162q22-10 44 0t44 0 44 0 44 0 44 0 44 0" stroke="var(--sea)" stroke-width="4"/></svg></div><div class="wave"></div><div class="band"><div class="wrap"><div class="stack"><div class="xp"><div class="job"><div><h3>Data Analytics Engineer</h3><strong>UC Davis Comprehensive Cancer Center</strong><small>2022 to now</small></div><p>ETL and SQL for clinical research data, Python automation that cut manual work by 50+ hours a week, and dashboards and models supporting over $3M in funding initiatives.</p></div><div class="job"><div><h3>Software Engineer</h3><strong>Tesla</strong><small>2021</small></div><p>Query development and optimization for ERP and reporting systems, plus root cause analysis.</p></div><div class="job"><div><h3>Analyst</h3><strong>UCSF Medical Center</strong><small>2020 to 2021</small></div><p>Monitoring dashboards, log queries and a QA plan that raised monthly active users by 20%.</p></div></div><h2>Education</h2><div class="edu"><div><h3>University of Illinois Urbana-Champaign</h3><span>Master of Computer Science</span><small>2021 to 2023</small></div><div><h3>University of California, Berkeley</h3><span>BA in Data Science</span><small>2016 to 2020</small></div></div><h2>Toolkit</h2><div class="kit"><div><b>Languages</b><p class="pills"><span>Python</span><span>SQL</span><span>R</span></p></div><div><b>Databases</b><p class="pills"><span>Snowflake</span><span>SQL Server</span><span>Oracle</span><span>MySQL</span></p></div><div><b>Dashboards</b><p class="pills"><span>Tableau</span><span>Power BI</span></p></div><div><b>Infrastructure</b><p class="pills"><span>Kubernetes</span><span>AWS</span></p></div></div><h2>Recognition</h2><div class="edu"><div><h3>Clinical Enterprise Management Recognition Plan (CEMRP) award</h3><span>UC Davis Comprehensive Cancer Center</span><small class="yrs"><i>2023</i><i>2024</i><i>2025</i></small></div><div><h3>Tableau Desktop Specialist</h3><small class="yrs"><i>2022</i></small></div></div></div></div></div></section><section id="v-triage" data-title="Clinical Triage Assistant" hidden><div class="wrap hero"><h1>Clinical Triage Assistant</h1><p>An AI agent that sorts symptoms by urgency.</p></div><div class="wave"></div><div class="band"><div class="wrap"><div class="stack"><div class="card"><p>An AI-powered medical triage assistant that analyzes patient symptoms.</p><ul><li>Classifies how urgent the symptoms are</li><li>Recommends possible medical conditions</li><li>Suggests nearby clinics through integrated search</li></ul><p>I also handled backend deployment and secure API handling. This is a portfolio project, not medical advice.</p><small class="pills"><span>Python</span><span>Gradio</span><span>Claude</span></small></div><a href="#projects">Back to all projects</a></div></div></div></section><section id="v-icd9" data-title="ICD-9 Code Prediction" hidden><div class="wrap hero"><h1>ICD-9 Code Prediction</h1><p>Neural networks that predict medical codes.</p></div><div class="wave"></div><div class="band"><div class="wrap"><div class="stack"><div class="card"><p>Models that predict ICD-9 medical codes.</p><ul><li>Built LSTM, CNN and graph neural network models</li><li>Reached 87% precision, recall and accuracy</li></ul><p></p><small class="pills"><span>LSTM</span><span>CNN</span><span>graph neural networks</span></small></div><a href="#projects">Back to all projects</a></div></div></div></section><section id="v-movies" data-title="Movie Recommender" hidden><div class="wrap hero"><h1>Movie Recommender</h1><p>Suggestions based on ratings and genre taste.</p></div><div class="wave"></div><div class="band"><div class="wrap"><div class="stack"><div class="card"><p>A machine learning app that recommends movies.</p><ul><li>User-based collaborative filtering (UBCF)</li><li>Item-based collaborative filtering (IBCF)</li><li>Uses both ratings and genre preferences</li></ul><p></p><small class="pills"><span>R</span><span>collaborative filtering</span></small></div><a href="#projects">Back to all projects</a></div></div></div></section></main><footer class="wrap"><p class="links"><a href="mailto:jhinukbarman.professional@gmail.com">Email me</a><a href="https://www.linkedin.com/in/jhinukbarman">LinkedIn</a><a href="https://github.com/jhinukb">GitHub</a></p></footer><script>
+function show(){let id=location.hash.slice(1)||'home';const toP=id==='projects',v=toP?'home':document.getElementById('v-'+id)?id:(id='home');
+document.querySelectorAll('section').forEach(s=>s.hidden=s.id!=='v-'+v);
+document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+document.title=(toP?'Projects':document.getElementById('v-'+v).dataset.title)+' | Jhinuk Barman';if(toP)document.querySelector('#first-project').scrollIntoView();else scrollTo(0,0)}
+addEventListener('hashchange',show);show();
+</script><script>document.body.classList.add('js');function fill(){const end=innerHeight+scrollY>=document.documentElement.scrollHeight-4;
+let n=0;document.querySelectorAll('.job:not(.seen)').forEach(j=>{if(j.offsetParent){if(end||j.getBoundingClientRect().top<innerHeight*.85){j.style.transitionDelay=n++*.45+'s';j.classList.add('seen')}}})}
+addEventListener('scroll',fill,{passive:true});addEventListener('resize',fill);addEventListener('hashchange',()=>setTimeout(fill,200));setTimeout(fill,200)</script><script>const nv=document.querySelector('nav'),mb=nv.querySelector('.menu'),shut=o=>{nv.classList.toggle('open',o);mb.setAttribute('aria-expanded',o)};
+mb.onclick=()=>shut(!nv.classList.contains('open'));nv.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>shut(false)));addEventListener('keydown',e=>{if(e.key==='Escape')shut(false)})</script></body></html>
